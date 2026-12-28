@@ -7,7 +7,7 @@
     'use strict';
 
     const ID = 'tw-barra-tribuna';
-    const VERSION = '1.0.0';
+    const VERSION = '1.1.0';
     const KEY = { theme: 'twBarraTheme', pos: 'twBarraPos', favs: 'twBarraFavs', recent: 'twBarraRecent' };
     const MAX_RECENT = 4;
     const $ = window.jQuery;
@@ -151,6 +151,117 @@
         }, 20);
     };
 
+    const calculadoraBt = () => {
+        if (!window.Dialog) return fail('Abra o jogo antes de usar a calculadora.');
+        const field = 'width:120px;text-align:center';
+        window.Dialog.show('ttw_bt', `<div style="min-width:260px;text-align:center">
+            <h2 class="popup_box_header">Calculadora de BT e Snipe</h2>
+            <p>Hora do ataque (HH:MM:SS)<br><input type="text" id="ttw-bt-hora" placeholder="14:30:00" style="${field}"></p>
+            <p>Duração da viagem (HH:MM:SS)<br><input type="text" id="ttw-bt-dur" placeholder="01:15:30" style="${field}"></p>
+            <p><input type="button" class="btn" id="ttw-bt-go" value="Calcular"></p>
+            <p id="ttw-bt-res" style="font-weight:bold;min-height:34px"></p>
+        </div>`);
+        const seconds = text => {
+            const m = /^(\d{1,3}):([0-5]?\d):([0-5]?\d)$/.exec($.trim(text));
+            return m ? m[1] * 3600 + m[2] * 60 + +m[3] : null;
+        };
+        const clock = total => {
+            const day = 86400;
+            const t = ((total % day) + day) % day;
+            const two = n => String(n).padStart(2, '0');
+            const days = Math.floor(total / day);
+            const note = days < 0 ? ` (${days === -1 ? 'dia anterior' : `${-days} dias antes`})`
+                : days > 0 ? ` (${days === 1 ? 'dia seguinte' : `${days} dias depois`})` : '';
+            return `${two(Math.floor(t / 3600))}:${two(Math.floor(t / 60) % 60)}:${two(t % 60)}${note}`;
+        };
+        $('#ttw-bt-go').on('click', () => {
+            const at = seconds($('#ttw-bt-hora').val());
+            const dur = seconds($('#ttw-bt-dur').val());
+            const $res = $('#ttw-bt-res');
+            if (at === null || dur === null) return $res.css('color', '#b00000').text('Formato incorreto. Use HH:MM:SS.');
+            $res.css('color', '').html(`Back (tropas retornam): ${clock(at + dur)}<br>Snipe (enviar às): ${clock(at - dur)}`);
+        });
+    };
+
+    // Botões de renomear ataques a chegar e cores na lista de ataques.
+    const renomearComandos = () => {
+        const FONT_SIZE = 10;
+        // [texto do comando, texto do botão, cor do botão, cor da letra]
+        const BUTTONS = [
+            ['[OK]', 'OK', 'green', 'white'],
+            ['[Apoiar]', 'APOIAR', 'brown', 'white'],
+            ['[Desviar Tropas]', 'Tirar Tropas', 'dorange', 'white'],
+            ['[Tropas Desviadas]', 'Tropas retiradas', 'green', 'white'],
+            ['[Renoblar]', 'Renoblar', 'brown', 'white'],
+            ['[Renoble OK]', 'Renoblado', 'green', 'white'],
+            ['[Paladino]', 'Pala', 'blue', 'white'],
+            ['[Snipar]', 'Snipar NT', 'brown', 'white'],
+            ['[Snipado]', 'Snipado', 'green', 'white'],
+            [' [Ficar de olho]', 'Vigiar', 'black', 'white'],
+            [' | Esperar Torre', 'Torre', 'orange', 'white'],
+            ['[Fake]', 'Fake', 'white', 'black'],
+            ['[Colocar Bandeira DEF]', 'Bandeira', 'brown', 'white'],
+        ];
+        // cor: [topo do botão / letra, base do botão]
+        const COLORS = {
+            red: ['#e20606', '#f0e2be'], green: ['#31c908', '#228c05'], blue: ['#0d83dd', '#0860a3'],
+            yellow: ['#ffd91c', '#e8c30d'], orange: ['#ef8b10', '#d3790a'], white: ['#ffffff', '#dbdbdb'],
+            black: ['#000000', '#2b2b2b'], dorange: ['#9232a8', '#9232a8'], brown: ['#892929', '#892929'],
+        };
+        const OUTLINE = 'color: white !important; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;';
+        const labels = BUTTONS.map(button => button[0]);
+        const isSupport = row => ($(row).find('img:eq(0)').attr('src') || '').includes('support');
+        const paint = (row, background) => {
+            $(row).find('td:eq(0)').attr('style', `background: ${background} !important;`);
+            $(row).find('a:eq(0)').attr('style', OUTLINE);
+        };
+
+        const addButtons = (index, row) => {
+            const $box = $('<span class="ttw-rename" style="float:right">');
+            BUTTONS.forEach(([label, text, color, textColor]) => {
+                $('<button type="button" class="btn">').text(text).attr('title', label)
+                    .attr('style', `color: ${COLORS[textColor][0]}; font-size: ${FONT_SIZE}px !important; background: linear-gradient(to bottom, ${COLORS[color][0]} 30%, ${COLORS[color][1]} 10%)`)
+                    .on('click', () => {
+                        const $row = $(row);
+                        $row.find('.rename-icon').trigger('click');
+                        const $input = $row.find('input[type=text]');
+                        // Os que têm "|" são acrescentados ao nome; os demais substituem a marcação anterior.
+                        $input.val(label.includes('|') ? $input.val() + label : `${$input.val().split(' ')[0]} ${label}`);
+                        $row.find('input[type=button]').trigger('click');
+                        addButtons(index, row);
+                    })
+                    .appendTo($box);
+            });
+            $(row).find('.ttw-rename').remove();
+            $(row).find('.quickedit-content').append($box);
+        };
+
+        const onList = location.href.includes('screen=overview_villages') || location.href.includes('mode=incomings&subtype=attacks');
+        if (!onList) {
+            const $rows = $('#commands_incomings .command-row').filter((_, row) => !isSupport(row));
+            if (!$rows.length) return fail('Nenhum ataque a chegar nesta tela.');
+            return $rows.each(addButtons);
+        }
+        if (window.ttwRenameTimer) return;
+        window.ttwRenameTimer = setInterval(() => {
+            $('#incomings_table tr.nowrap').each((_, row) => {
+                if (isSupport(row)) return paint(row, COLORS.yellow[1]);
+                const name = $.trim($(row).find('.quickedit-label').text());
+                const single = labels.indexOf(name.includes(' ') ? name.slice(name.indexOf(' ') + 1) : name);
+                if (single !== -1) return paint(row, COLORS[BUTTONS[single][2]][0]);
+                for (const [first, , colorA] of BUTTONS) {
+                    for (const [second, , colorB] of BUTTONS) {
+                        if (!name.includes(first + second)) continue;
+                        const a = COLORS[colorA][0];
+                        const b = COLORS[colorB][0];
+                        return paint(row, `repeating-linear-gradient(45deg, ${a}, ${a} 10px, ${b} 10px, ${b} 20px)`);
+                    }
+                }
+                paint(row, COLORS.red[1]);
+            });
+        }, 250);
+    };
+
     const filtrarCoordenadas = () => fetch('https://raw.githubusercontent.com/glivio21/Filtrar-Coordenadas/main/coord-filter.js')
         .then(res => {
             if (!res.ok) throw new Error(`resposta ${res.status}`);
@@ -172,6 +283,12 @@
                 ['Bem-vindo', page('welcome&intro=1&oscreen=overview')],
                 ['Edifícios', js('https://twscripts.dev/scripts/redirector.js')],
                 ['Recrutar Tropas', page('train')],
+                ['Edifício Principal', page('main')],
+                ['Praça de Reunião', page('place')],
+                ['Academia', page('snob')],
+                ['Ferreiro', page('smith')],
+                ['Mercado', page('market')],
+                ['Estátua', page('statue')],
                 ['Torre Simulator', js('https://twscripts.dev/scripts/watchtowerEvolved.js')],
                 ['Treinar Paladinos', js('https://twdevtools.github.io/approved/scripts/training.js')],
             ],
@@ -183,6 +300,11 @@
                 ['Mostrar Pontos dos Edifícios', js('https://almis90.github.io/tw-scripts/building-points.js')],
                 ['Notas Manager', js('https://twscripts.dev/scripts/ownNotesManager.js')],
                 ['ADD/DEL Grupos', js('https://toxicdonut.dev:8080/js/Toxic_Donut_s_Group_Placer.js')],
+                ['Adicionar Grupo Manual', js('https://shinko-to-kuma.com/scripts/groupImport.js')],
+                ['Importar/Exportar Grupos Dinâmicos', js('https://twscripts.dev/scripts/importExportDynamicGroups.js')],
+                ['Adicionar Notas pelo Relatório', js('https://dl.dropboxusercontent.com/s/mpir3x1wh36z2jn/scriptCriarNotaRelatorio.js?dl=0'), 'Relatório'],
+                ['Excluir Notas', js('https://dl.dropboxusercontent.com/s/sp4bg1twxpug5iy/notesOverview_deleteByTribe.js')],
+                ['Importar/Exportar Barra de Acesso', js('https://gistcdn.githack.com/filipemiguel97/2887acafce48632b649cae4f4b174419/raw/importExportQuickBar.js')],
                 ['Adicionar Amigos', js('https://twscripts.dev/scripts/friendRequest.js')],
                 ['Renomeador de Aldeias', js('https://media.innogamescdn.com/com_DS_BR/Scripts/Aprovados/TsalkaponeVillageRenamer.js')],
                 ['Renomeador GOD de Aldeias', renomeadorGod, 'Visualização de produção'],
@@ -194,6 +316,9 @@
                 ['Coletor de Coords (Perfil)', js('https://shinko-to-kuma.com/scripts/findNonAttackedVillages.js'), 'Perfil do jogador'],
                 ['Coletor de Coords (Mapa)', js('https://media.innogames.com/com_DS_NL/scripts/Multicollor-Coordgrab_207233_f7gcp9yt.js'), 'Mapa'],
                 ['Coletor de Coords Speed', coletorCoordsSpeed, 'Perfil do jogador'],
+                ['Auto Coletor de Coords', js('https://dl.dropboxusercontent.com/s/9m6y4nwjs9luyoh/Tsalkapone.Map_scripts.js'), 'Mapa'],
+                ['Informações Visuais', js('https://dl.dropboxusercontent.com/s/kcysj3qhgoc04cu/Tsalkapone.more_map_info.js'), 'Mapa'],
+                ['Só Mostrar Bárbaras', js('https://twscripts.dev/scripts/mapBarbsOnly.js'), 'Mapa'],
                 ['Filtrar Coordenadas', filtrarCoordenadas],
                 ['Filtrar Relatórios', js('https://twscripts.dev/scripts/advancedReportFilters.js')],
                 ['Filtrar Aldeias do Front', js('https://twscripts.dev/scripts/findFrontlineVillages.js')],
@@ -217,6 +342,9 @@
                 ['Quebrar Muralha', js('https://twscripts.dev/scripts/clearBarbarianWalls.js')],
                 ['Barbs Finder', js('https://twscripts.dev/scripts/barbsFinder.js')],
                 ['Bônus Finder', js('https://twscripts.dev/scripts/bonusFinderEvolved.js')],
+                ['Bônus Finder 2', js('https://shinko-to-kuma.com/scripts/findBonus.js')],
+                ['Player Farms Finder', js('https://twscripts.dev/scripts/playerFarmsFinder.js')],
+                ['Calculadora de Lealdade', js('https://twscripts.dev/scripts/loyaltyCalculator.js')],
             ],
         },
         {
@@ -226,6 +354,10 @@
                 ['Calculadora de Snip + Aflição', js('https://dl.dropboxusercontent.com/s/5f0ewzcwkh39pau/TESTE12.js')],
                 ['Calculadora de Snip Individual', js('https://twscripts.dev/scripts/singleVillageSnipe.js')],
                 ['Calculadora de Snip Coletivo', js('https://twscripts.dev/scripts/villagesInRange.js')],
+                ['Calculadora de Snip e BT', js('https://media.innogamescdn.com/com_DS_BR/Scripts/Aprovados/TsalkaponeCalculatorCompilation.js')],
+                ['Calculadora de BT', calculadoraBt],
+                ['Renomear Comandos', renomearComandos, 'Visualização da aldeia ou ataques a chegar'],
+                ['Detecção da Torre', js('https://www.dl.dropboxusercontent.com/s/w9gtfwq4d1obngj/watchtower.js?dl=0'), 'Ataques a chegar'],
                 ['Remover Tropas de Apoio', js('https://twscripts.dev/scripts/supportCounterEvolved.js')],
                 ['Apoio em Massa', js('https://dl.dropboxusercontent.com/s/idwa7mmpn6nxl3l/supportSender.js?dl=0', { heavyCav: 4 })],
                 ['Simulador Defensor de Ataques', js('https://twscripts.dev/scripts/defenseHealthCheck.js')],
@@ -247,6 +379,8 @@
                 ['Balanceador de Recursos GOD', js('https://dl.dropboxusercontent.com/s/bytvle86lj6230c/resBalancer.js?dl=0', BALANCER)],
                 ['Eficiência do Farm', js('https://twscripts.dev/scripts/farmingEfficiencyCalculator.js'), 'Relatórios'],
                 ['Mint Helper', js('https://twscripts.dev/scripts/mintHelper.js')],
+                ['Mostrar Bandeiras Novas', js('https://shinko-to-kuma.com/scripts/flagFarmLog.js')],
+                ['UP de Bandeiras em Massa', js('https://papajik.github.io/TW-Scripts/scripts/massFlagUpgrade.js')],
                 ['Farm A/B/C', js('https://media.innogamescdn.com/com_DS_FR/Scripts/Pillage/fakeypress.js', { cookieName: 'fakeypress' }), 'Assistente de saque'],
                 ['Farm GOD', js('https://higamy.github.io/TW/Scripts/Approved/FarmGodCopy.js'), 'Assistente de saque'],
             ],
@@ -261,6 +395,7 @@
                 ['Evolução dos Membros', js('https://shinko-to-kuma.com/scripts/tribeStats.js')],
                 ['Calcular Tropas da Tribo', js('https://shinko-to-kuma.com/scripts/tribeMembersTroopCalculator.js')],
                 ['Análise de Tribos', js('https://twscripts.dev/scripts/tribeStatsTool.js')],
+                ['Evolução no Ranking', js('https://twscripts.dev/scripts/rankingGraphs.js'), 'Classificação'],
                 ['Convidar para a Tribo em Massa', js('https://twscripts.dev/scripts/inviteToTribe.js')],
                 ['Gerar Lista de Membros', js('https://media.innogamescdn.com/com_DS_PL/skrypty/lista_mail.js')],
             ],
@@ -301,7 +436,7 @@
         star: svg('<path d="M12 3l2.700 5.600 6.100.900-4.400 4.300 1 6.100L12 17l-5.400 2.900 1-6.100L3.200 9.500l6.100-.900z"/>', 14),
         out: svg('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', 13),
     };
-    const LOGO = 'https://i.ibb.co/2YmvSFmb/logo-ttw-2.png';
+    const LOGO = 'https://raw.githack.com/glivio21/tribuna-scripts/main/logo-tribuna.png';
     const FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
     $(`<style id="${ID}-style">
@@ -325,7 +460,7 @@
             display: flex; align-items: center; gap: 10px;
             padding: 10px 12px; border-bottom: 1px solid var(--line); cursor: move; user-select: none;
         }
-        #${ID} .tb-logo { width: 28px; height: 28px; border-radius: 6px; object-fit: contain; flex: none; }
+        #${ID} .tb-logo { width: 38px; height: 38px; margin: -4px 0; object-fit: contain; flex: none; }
         #${ID} .tb-heading { flex: 1; min-width: 0; }
         #${ID} .tb-title { font-size: 13px; font-weight: 600; letter-spacing: .02em; }
         #${ID} .tb-sub { color: var(--muted); font-size: 11px; }
@@ -358,6 +493,7 @@
         }
         #${ID} .tb-card:hover { border-color: var(--accent); background: var(--hover); }
         #${ID} .tb-card svg { color: var(--accent); }
+        #${ID} .tb-card img { width: 34px; height: 34px; margin: -4px 0; object-fit: contain; }
         #${ID} .tb-card-title { font-weight: 600; text-align: center; }
         #${ID} .tb-card-count { color: var(--muted); font-size: 11px; }
         #${ID} .tb-list { display: flex; flex-direction: column; gap: 4px; }
@@ -478,7 +614,7 @@
     const label = text => $('<div class="tb-label">').text(text);
 
     const grid = () => $('<div class="tb-grid">').append(CATEGORIES.map(cat => $('<div class="tb-card">')
-        .append(svg(cat.icon, 26), $('<span class="tb-card-title">').text(cat.title),
+        .append(cat.external ? $('<img alt="">').attr('src', LOGO) : svg(cat.icon, 26), $('<span class="tb-card-title">').text(cat.title),
             $('<span class="tb-card-count">').text(`${cat.scripts.length} ${cat.external ? 'links' : 'scripts'}`))
         .on('click', () => open(cat))));
 
