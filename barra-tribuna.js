@@ -7,7 +7,7 @@
     'use strict';
 
     const ID = 'tw-barra-tribuna';
-    const VERSION = '1.1.0';
+    const VERSION = '1.0.0';
     const KEY = { theme: 'twBarraTheme', pos: 'twBarraPos', favs: 'twBarraFavs', recent: 'twBarraRecent' };
     const MAX_RECENT = 4;
     const $ = window.jQuery;
@@ -289,6 +289,7 @@
                 ['Ferreiro', page('smith')],
                 ['Mercado', page('market')],
                 ['Estátua', page('statue')],
+                ['Tempos de Construção', js('https://twscripts.dev/scripts/constructionTimes.js'), 'Visualização de edifícios'],
                 ['Torre Simulator', js('https://twscripts.dev/scripts/watchtowerEvolved.js')],
                 ['Treinar Paladinos', js('https://twdevtools.github.io/approved/scripts/training.js')],
             ],
@@ -305,6 +306,7 @@
                 ['Adicionar Notas pelo Relatório', js('https://dl.dropboxusercontent.com/s/mpir3x1wh36z2jn/scriptCriarNotaRelatorio.js?dl=0'), 'Relatório'],
                 ['Excluir Notas', js('https://dl.dropboxusercontent.com/s/sp4bg1twxpug5iy/notesOverview_deleteByTribe.js')],
                 ['Importar/Exportar Barra de Acesso', js('https://gistcdn.githack.com/filipemiguel97/2887acafce48632b649cae4f4b174419/raw/importExportQuickBar.js')],
+                ['Gerenciador de Dados Salvos', js('https://twscripts.dev/scripts/localStorageManager.js')],
                 ['Adicionar Amigos', js('https://twscripts.dev/scripts/friendRequest.js')],
                 ['Renomeador de Aldeias', js('https://media.innogamescdn.com/com_DS_BR/Scripts/Aprovados/TsalkaponeVillageRenamer.js')],
                 ['Renomeador GOD de Aldeias', renomeadorGod, 'Visualização de produção'],
@@ -345,6 +347,10 @@
                 ['Bônus Finder 2', js('https://shinko-to-kuma.com/scripts/findBonus.js')],
                 ['Player Farms Finder', js('https://twscripts.dev/scripts/playerFarmsFinder.js')],
                 ['Calculadora de Lealdade', js('https://twscripts.dev/scripts/loyaltyCalculator.js')],
+                ['Visão Geral de Comandos', js('https://twscripts.dev/scripts/commandsOverview.js'), 'Visualização de comandos'],
+                ['Fake Script Dinâmico', js('https://shinko-to-kuma.com/scripts/fakeScript.js'), 'Praça de reunião'],
+                ['Fake Finder com Horário', js('https://shinko-to-kuma.com/scripts/timedFake.js')],
+                ['Preencher Tropas no Simulador', js('https://twscripts.dev/scripts/fillTroopsInSimulator.js'), 'Simulador'],
             ],
         },
         {
@@ -358,6 +364,8 @@
                 ['Calculadora de BT', calculadoraBt],
                 ['Renomear Comandos', renomearComandos, 'Visualização da aldeia ou ataques a chegar'],
                 ['Detecção da Torre', js('https://www.dl.dropboxusercontent.com/s/w9gtfwq4d1obngj/watchtower.js?dl=0'), 'Ataques a chegar'],
+                ['Cancel Snipe', js('https://twscripts.dev/scripts/cancelSnipe.js'), 'Comando em andamento'],
+                ['Mass Snipe', js('https://twscripts.dev/scripts/massSnipe.js')],
                 ['Remover Tropas de Apoio', js('https://twscripts.dev/scripts/supportCounterEvolved.js')],
                 ['Apoio em Massa', js('https://dl.dropboxusercontent.com/s/idwa7mmpn6nxl3l/supportSender.js?dl=0', { heavyCav: 4 })],
                 ['Simulador Defensor de Ataques', js('https://twscripts.dev/scripts/defenseHealthCheck.js')],
@@ -372,6 +380,7 @@
             scripts: [
                 ['Coleta em Massa', js('https://shinko-to-kuma.com/scripts/massScavenge.js', { premiumBtnEnabled: false })],
                 ['Desbloqueador de Coleta', js('https://twscripts.dev/scripts/massUnlockScav.js')],
+                ['Visão Geral da Coleta', js('https://shinko-to-kuma.com/scripts/scavengingOverview.js')],
                 ['Organizador de Recursos', js('https://www.minecraft.as/tw_scripts/outstanding_organizer.js')],
                 ['Calcular Recursos para Nobre', js('https://twscripts.dev/scripts/nobleCalculator.js')],
                 ['Enviar Recursos', js('https://shinko-to-kuma.com/scripts/res-senderV2.js')],
